@@ -343,9 +343,16 @@ impl GlyphFragment {
         // correction. This is similar to how top and bottom attachments are
         // shifted. For bottom accents we do not use the accent attach of the
         // base as it is meant for top acccents.
-        let top_accent_attach = accent_attach(&self.item.font, id)
-            .map(|x| x.at(self.item.size))
-            .unwrap_or((width + italics) / 2.0);
+        // Script-style (`ssty`) glyph substitutions can yield top accent
+        // attachment points that are overly right-shifted. For script/script-
+        // script math sizes, fall back to centering instead of table lookup.
+        let top_accent_attach = if self.math_size <= MathSize::Script {
+            None
+        } else {
+            accent_attach(&self.item.font, id)
+        }
+        .map(|x| x.at(self.item.size))
+        .unwrap_or((width + italics) / 2.0);
         let bottom_accent_attach = (width - italics) / 2.0;
 
         self.baseline = Some(ascent.at(self.item.size));
